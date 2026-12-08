@@ -4,16 +4,124 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#7986cb', // J - indigo
-  '#ffb74d', // L - orange
-];
+// Cada skin define su paleta (índice = tipo de pieza) y cómo pintar un bloque.
+// boardBg y gridColor son opcionales: sin ellos mandan las variables CSS del tema.
+const SKINS = {
+  retro: {
+    colors: [
+      null,
+      '#4dd0e1', // I - cyan
+      '#ffd54f', // O - yellow
+      '#ba68c8', // T - purple
+      '#81c784', // S - green
+      '#e57373', // Z - red
+      '#7986cb', // J - indigo
+      '#ffb74d', // L - orange
+    ],
+    drawBlock(context, px, py, size, color, alpha) {
+      context.globalAlpha = alpha;
+      context.fillStyle = color;
+      context.fillRect(px + 1, py + 1, size - 2, size - 2);
+      // highlight
+      context.fillStyle = 'rgba(255,255,255,0.12)';
+      context.fillRect(px + 1, py + 1, size - 2, 4);
+      context.globalAlpha = 1;
+    },
+  },
+  neon: {
+    colors: [null, '#00f0ff', '#fff000', '#d000ff', '#00ff66', '#ff1744', '#2979ff', '#ff9100'],
+    boardBg: '#000000',
+    gridColor: '#12121c',
+    drawBlock(context, px, py, size, color, alpha) {
+      const sprite = neonSprite(size, color);
+      const pad = (sprite.width - size) / 2;
+      context.globalAlpha = alpha;
+      context.drawImage(sprite, px - pad, py - pad);
+      context.globalAlpha = 1;
+    },
+  },
+  pastel: {
+    colors: [null, '#a8e0eb', '#fbe7a1', '#d7b9ea', '#b9e4b4', '#f5b3b3', '#b3c1f0', '#fbcfa3'],
+    drawBlock(context, px, py, size, color, alpha) {
+      // la pieza fantasma necesita más opacidad para distinguirse con colores suaves
+      context.globalAlpha = alpha < 1 ? alpha * 1.75 : 1;
+      context.fillStyle = color;
+      roundedRectPath(context, px + 1.5, py + 1.5, size - 3, size - 3, size * 0.28);
+      context.fill();
+      context.strokeStyle = 'rgba(70,50,100,0.28)';
+      context.lineWidth = 1;
+      context.stroke();
+      context.fillStyle = 'rgba(255,255,255,0.45)';
+      roundedRectPath(context, px + 5, py + 4, size - 10, size * 0.22, size * 0.11);
+      context.fill();
+      context.globalAlpha = 1;
+    },
+  },
+  pixel: {
+    colors: [null, '#29b6d8', '#e8b818', '#9c4dcc', '#4caf50', '#d84343', '#4a5fc1', '#ef7d1a'],
+    drawBlock(context, px, py, size, color, alpha) {
+      const u = Math.floor(size / 7); // lado de un "píxel"
+      const x = px + 1, y = py + 1, side = size - 2;
+      context.globalAlpha = alpha;
+      context.fillStyle = color;
+      context.fillRect(x, y, side, side);
+      // bordes de luz (arriba, izquierda) y sombra (abajo, derecha)
+      context.fillStyle = 'rgba(255,255,255,0.45)';
+      context.fillRect(x, y, side, u);
+      context.fillRect(x, y + u, u, side - u);
+      context.fillStyle = 'rgba(0,0,0,0.35)';
+      context.fillRect(x + u, y + side - u, side - u, u);
+      context.fillRect(x + side - u, y + u, u, side - 2 * u);
+      // textura interior
+      const dot = (col, row) => context.fillRect(x + u + col * u, y + u + row * u, u, u);
+      context.fillStyle = 'rgba(255,255,255,0.35)';
+      dot(0, 0); dot(1, 0); dot(0, 1); dot(3, 2);
+      context.fillStyle = 'rgba(0,0,0,0.2)';
+      dot(2, 1); dot(1, 3); dot(3, 4); dot(4, 3); dot(4, 4);
+      context.globalAlpha = 1;
+    },
+  },
+};
+
+const SKIN_KEY = 'tetris-skin';
+let skin = SKINS.retro;
+let COLORS = skin.colors;
+
+// shadowBlur es caro para repetirlo en cada bloque y frame: se pinta una vez por color
+const neonCache = new Map();
+
+function neonSprite(size, color) {
+  const key = `${size}:${color}`;
+  let sprite = neonCache.get(key);
+  if (sprite) return sprite;
+  const pad = 12;
+  sprite = document.createElement('canvas');
+  sprite.width = sprite.height = size + pad * 2;
+  const g = sprite.getContext('2d');
+  g.shadowColor = color;
+  g.shadowBlur = 10;
+  g.fillStyle = color;
+  g.fillRect(pad + 2, pad + 2, size - 4, size - 4);
+  g.shadowBlur = 0;
+  g.fillStyle = 'rgba(0,0,0,0.55)';
+  g.fillRect(pad + 5, pad + 5, size - 10, size - 10);
+  g.strokeStyle = 'rgba(255,255,255,0.7)';
+  g.lineWidth = 1;
+  g.strokeRect(pad + 2.5, pad + 2.5, size - 5, size - 5);
+  neonCache.set(key, sprite);
+  return sprite;
+}
+
+// trazado manual: roundRect() no existe en navegadores antiguos
+function roundedRectPath(context, x, y, w, h, r) {
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.arcTo(x + w, y, x + w, y + h, r);
+  context.arcTo(x + w, y + h, x, y + h, r);
+  context.arcTo(x, y + h, x, y, r);
+  context.arcTo(x, y, x + w, y, r);
+  context.closePath();
+}
 
 const PIECES = [
   null,
@@ -40,6 +148,7 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
+const skinSelect = document.getElementById('skin-select');
 
 let gridColor = '#22222e';
 
@@ -49,8 +158,44 @@ function applyTheme(theme) {
   themeBtn.setAttribute('aria-pressed', String(light));
   themeBtn.setAttribute('aria-label', light ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro');
   themeBtn.textContent = light ? '☾ Oscuro' : '☀ Claro';
+  refreshCanvas();
+}
+
+function refreshCanvas() {
   gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
   if (current && next) { draw(); drawNext(); }
+}
+
+function applySkin(name) {
+  const id = Object.prototype.hasOwnProperty.call(SKINS, name) ? name : 'retro';
+  skin = SKINS[id];
+  COLORS = skin.colors;
+  const root = document.documentElement;
+  root.dataset.skin = id;
+  skinSelect.value = id;
+  // estilos en línea: pisan al tema claro/oscuro solo si la skin los define
+  const overrides = { '--board-bg': skin.boardBg, '--grid': skin.gridColor };
+  for (const [prop, value] of Object.entries(overrides)) {
+    if (value) root.style.setProperty(prop, value);
+    else root.style.removeProperty(prop);
+  }
+  refreshCanvas();
+}
+
+function loadSkin() {
+  try {
+    return localStorage.getItem(SKIN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveSkin(name) {
+  try {
+    localStorage.setItem(SKIN_KEY, name);
+  } catch {
+    // sin almacenamiento la skin solo dura esta sesión
+  }
 }
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
@@ -171,14 +316,7 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
-  context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  skin.drawBlock(context, x * size, y * size, size, COLORS[colorIndex], alpha ?? 1);
 }
 
 function drawGrid() {
@@ -293,7 +431,18 @@ function init() {
   animId = requestAnimationFrame(loop);
 }
 
+const GAME_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyX', 'KeyP']);
+
 document.addEventListener('keydown', e => {
+  if (e.target === skinSelect) {
+    // sin partida activa el selector se usa con teclado (salvo P, que sigue siendo pausa)
+    if ((paused || gameOver) && e.code !== 'KeyP') return;
+    // en juego las teclas son del juego: que no cambien la skin ni abran la lista
+    if (GAME_KEYS.has(e.code)) {
+      e.preventDefault();
+      skinSelect.blur();
+    }
+  }
   if (e.target === themeBtn && e.code === 'Space') return;
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
@@ -326,6 +475,14 @@ themeBtn.addEventListener('click', () => {
   themeBtn.blur();
 });
 
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value);
+  saveSkin(skinSelect.value);
+  // en pausa o game over se mantiene el foco para recorrer las skins con teclado
+  if (!paused && !gameOver) skinSelect.blur();
+});
+
 applyTheme('dark');
+applySkin(loadSkin());
 
 init();
