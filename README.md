@@ -103,7 +103,7 @@ Define la estructura visual:
 
 ### 2. `style.css`
 
-Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays.
+Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays. Los colores son variables CSS: el tema oscuro está en `:root` (por defecto) y el claro en `:root[data-theme="light"]`; el botón «Claro/Oscuro» del panel alterna entre ambos.
 
 ### 3. `game.js`
 
