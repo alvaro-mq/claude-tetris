@@ -207,6 +207,9 @@ function draw() {
     for (let c = 0; c < COLS; c++)
       drawBlock(ctx, c, r, board[r][c], BLOCK);
 
+  // en game over la pieza nueva no cabe: se pintaría encima de las fijadas
+  if (gameOver) return;
+
   // ghost
   const gy = ghostY();
   for (let r = 0; r < current.shape.length; r++)
@@ -234,6 +237,7 @@ function drawNext() {
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
+  draw();
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
@@ -265,6 +269,8 @@ function loop(ts) {
       lockPiece();
     }
   }
+  // endGame() no puede cancelar el frame en curso: no programar otro
+  if (gameOver) return;
   draw();
   animId = requestAnimationFrame(loop);
 }
