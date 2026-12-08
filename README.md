@@ -43,6 +43,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Skins visuales** (Retro, Neón, Pastel y Pixel art) que se cambian sin recargar y se recuerdan entre sesiones.
 
 ---
 
@@ -98,12 +99,12 @@ El juego se compone de tres archivos que cooperan:
 Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
-- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
+- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza, el botón de tema, el selector de skin y la lista de controles.
 - Un overlay para los estados **PAUSA** y **GAME OVER**.
 
 ### 2. `style.css`
 
-Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays. Los colores son variables CSS: el tema oscuro está en `:root` (por defecto) y el claro en `:root[data-theme="light"]`; el botón «Claro/Oscuro» del panel alterna entre ambos.
+Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays. Los colores son variables CSS: el tema oscuro está en `:root` (por defecto) y el claro en `:root[data-theme="light"]`; el botón «Claro/Oscuro» del panel alterna entre ambos. Cada skin puede ajustar además la página con selectores `:root[data-skin="…"]`.
 
 ### 3. `game.js`
 
@@ -117,7 +118,15 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
-- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2` (la skin Pastel la refuerza para que se distinga).
+- **Skins** (`SKINS`): cada una define su paleta `colors[1..7]`, su función `drawBlock(context, px, py, size, color, alpha)` y, opcionalmente, `boardBg` y `gridColor`. `applySkin()` activa la elegida y redibuja al momento (también en pausa o Game Over), en combinación con el tema claro/oscuro. La elección se guarda en `localStorage` con la clave `tetris-skin`.
+
+| Skin      | Aspecto                                                                          |
+| --------- | -------------------------------------------------------------------------------- |
+| Retro     | Bloques cuadrados de colores planos (por defecto)                                |
+| Neón      | Tablero negro, colores saturados y resplandor con `shadowBlur`                   |
+| Pastel    | Colores suaves y bloques de esquinas redondeadas                                 |
+| Pixel art | Textura de píxeles con bordes de luz y sombra en cada bloque                     |
 
 ### Flujo del juego
 
@@ -159,7 +168,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── game.js         # Toda la lógica del Tetris (~500 líneas)
 └── README.md
 ```
 
@@ -174,7 +183,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `SKINS`        | Paleta y dibujo de bloques de cada skin  | 4 skins               |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
