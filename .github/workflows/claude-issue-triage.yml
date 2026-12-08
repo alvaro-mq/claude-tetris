@@ -55,6 +55,12 @@ jobs:
             3. Escribe un diagnóstico en español que sirva para implementar la solución después:
                comprueba en el código la causa probable y cita archivos, funciones y constantes concretas.
                No inventes nada: lo que no puedas confirmar va en preguntas_abiertas.
+            4. Todo el texto que se publicará en el comentario debe estar en Markdown que GitHub pueda
+               interpretar (GitHub Flavored Markdown): usa `código en línea` para archivos, funciones y
+               constantes, bloques de código con su lenguaje para fragmentos, y listas cuando ayuden.
+               No añadas encabezados (el comentario ya los tiene) ni pongas comillas invertidas en el
+               campo archivo (se añaden solas). Cada elemento de pasos_verificacion y preguntas_abiertas
+               es un solo punto de lista: escríbelo sin guion ni número inicial.
 
             No modifiques ningún archivo.
           claude_args: |
