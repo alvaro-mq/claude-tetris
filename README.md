@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Récords](#récords)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -43,6 +44,8 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Pantalla de inicio**: la partida empieza al pulsar **Jugar**.
+- **Tabla de récords local** con las 5 mejores puntuaciones, el mejor combo y las líneas máximas (ver [Récords](#récords)).
 
 ---
 
@@ -89,6 +92,20 @@ Después abre `http://localhost:8000` en el navegador.
 
 ---
 
+## Récords
+
+Los récords se guardan en el navegador con `localStorage` (clave `tetris-records`) y se muestran en la pantalla de inicio y en la de **Game Over**.
+
+- **Top 5**: si la puntuación entra en la tabla, se resalta y se pide un nombre (máximo 12 caracteres; vacío se guarda como «Anónimo»). Se registra al pulsar **Guardar** o `Enter`; si reinicias sin guardar, se descarta. Una puntuación de 0 no entra.
+- **Mejor combo**: máximo de piezas fijadas seguidas que eliminan al menos una línea.
+- **Líneas máximas**: mayor número de líneas eliminadas en una partida.
+- El mejor combo y las líneas máximas se actualizan al terminar cada partida, entre o no en el top. Una partida reiniciada antes del Game Over no cuenta.
+- **Borrar récords** elimina todo, previa confirmación.
+
+Si `localStorage` no está disponible, el juego funciona igual y los récords duran hasta cerrar o recargar la página.
+
+---
+
 ## Cómo funciona
 
 El juego se compone de tres archivos que cooperan:
@@ -99,7 +116,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para la pantalla de inicio y los estados **PAUSA** y **GAME OVER**, con la tabla de récords y el formulario del nombre.
 
 ### 2. `style.css`
 
@@ -122,6 +139,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+showStartScreen()                   → récords + botón «Jugar»
+        ↓ clic
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -137,7 +156,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()`, que actualiza los récords y muestra el overlay de **Game Over**. **Reiniciar** llama a `init()` y empieza otra partida directamente.
 
 ---
 
@@ -159,7 +178,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── game.js         # Toda la lógica del Tetris (~480 líneas)
 └── README.md
 ```
 
